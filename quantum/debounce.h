@@ -16,3 +16,5 @@
 bool debounce(matrix_row_t raw[], matrix_row_t cooked[], bool changed);
 
 void debounce_init(void);
+
+void debounce_debug(void);
