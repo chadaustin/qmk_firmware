@@ -47,6 +47,10 @@ typedef matrix_row_t local_row_t;
 #    endif
 #endif
 
+#ifdef MATRIX_HAS_GHOST
+#    error "This debouncer contains integrated anti-ghost detection. Unset MATRIX_HAS_GHOST to opt out of QMK's built-in logic."
+#endif
+
 #ifndef DEBOUNCE_USE_FRAMES
 #    define DEBOUNCE_USE_FRAMES 0
 #endif
