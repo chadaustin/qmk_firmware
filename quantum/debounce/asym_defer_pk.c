@@ -22,7 +22,7 @@ per key.
 
 #include "debounce.h"
 #include "timer.h"
-#include "quantum.h"
+#include "print.h"
 #include <string.h>
 
 #define likely(x) __builtin_expect(!!(x), 1)

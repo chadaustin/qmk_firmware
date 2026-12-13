@@ -1,9 +1,5 @@
-MCU = at90usb1286
-
 F_CPU = 16000000
 F_USB = $(F_CPU)
-
-BOOTLOADER = atmel-dfu
 
 # Interrupt driven control endpoint task(+60)
 OPT_DEFS += -DINTERRUPT_CONTROL_ENDPOINT
@@ -12,7 +8,10 @@ OPT_DEFS += -DINTERRUPT_CONTROL_ENDPOINT
 # sym_eager_pk shaves about 5 ms of latency off each keypress, but I have
 # observed some bouncing. Since keydown latency is more perceptible than
 # keyup, use an asymmetric debouncer.
-DEBOUNCE_TYPE = fancy
+DEBOUNCE_TYPE = custom
+ifeq ($(strip $(DEBOUNCE_TYPE)),custom)
+    SRC += $(QUANTUM_PATH)/debounce/fancy.c
+endif
 
 BOOTMAGIC_ENABLE = no       # Virtual DIP switch configuration(+1000)
 MOUSEKEY_ENABLE = yes       # Mouse keys(+4700)

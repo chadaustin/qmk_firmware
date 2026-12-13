@@ -1,4 +1,4 @@
-#include "sculpt.h"
+#include "quantum.h"
 #include "debounce.h"
 #include <avr/power.h>
 
@@ -20,7 +20,7 @@ void keyboard_pre_init_kb(void) {
     DDRB |= 1;
 
 #if LATENCY_MODE_ENABLE
-    setPinOutput(LATENCY_MODE_PIN);
+    gpio_set_pin_output(LATENCY_MODE_PIN);
 #endif
 }
 
@@ -28,7 +28,7 @@ void keyboard_post_init_kb(void) {
     // This runs after dip_switch_init. We cannot rely on the internal
     // pull-up on the Fn switch pin because the pull-down is weak at about
     // 47K and the AT90USB's internal pull-up is between 20K and 50K.
-    setPinInput(F4);
+    gpio_set_pin_input(F4);
 
     debug_enable = true;
 
@@ -53,7 +53,7 @@ bool process_record_kb(uint16_t keycode, keyrecord_t *record) {
     if (record->event.pressed) {
         ++count;
 #ifdef LATENCY_MODE_PIN
-        writePinHigh(LATENCY_MODE_PIN);
+        gpio_write_pin_high(LATENCY_MODE_PIN);
 #endif
     } else {
         --count;
@@ -61,12 +61,12 @@ bool process_record_kb(uint16_t keycode, keyrecord_t *record) {
             count = 0;
         }
         if (count == 0) {
-            writePinLow(LATENCY_MODE_PIN);
+            gpio_write_pin_low(LATENCY_MODE_PIN);
         }
     }
 #endif
 #if DEBOUNCE_DEBUG_ENABLE
-    const uint8_t both_shifts = MOD_BIT(KC_LSHIFT) | MOD_BIT(KC_RSHIFT);
+    const uint8_t both_shifts = MOD_BIT(KC_LSFT) | MOD_BIT(KC_RSFT);
     switch (keycode) {
     case KC_H:
         if ((get_mods() & both_shifts) == both_shifts) {

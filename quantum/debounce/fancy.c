@@ -22,11 +22,9 @@ Basic symmetric per-key algorithm. Uses an 8-bit counter per key.
 When no state changes have occured for DEBOUNCE milliseconds, we push the state.
 */
 
-#include "matrix.h"
+#include "debounce.h"
 #include "timer.h"
-#include "quantum.h"
-#include <assert.h>
-#include <stdlib.h>
+#include <string.h>
 
 #define likely(x) __builtin_expect(!!(x), 1)
 #define unlikely(x) __builtin_expect(!!(x), 0)
@@ -39,12 +37,6 @@ When no state changes have occured for DEBOUNCE milliseconds, we push the state.
 typedef __uint24 local_row_t;
 #else
 typedef matrix_row_t local_row_t;
-#endif
-
-#ifdef PROTOCOL_CHIBIOS
-#    if CH_CFG_USE_MEMCORE == FALSE
-#        error ChibiOS is configured without a memory allocator. Your keyboard may have set `#define CH_CFG_USE_MEMCORE FALSE`, which is incompatible with this debounce algorithm.
-#    endif
 #endif
 
 #ifdef MATRIX_HAS_GHOST
@@ -83,8 +75,7 @@ typedef matrix_row_t local_row_t;
 // a high, near-kHz rate.
 
 static void time_init(void) {}
-static void time_free(void) {}
-inline fast_timer_t get_elapsed(void) {
+static inline fast_timer_t get_elapsed(void) {
     return 1;
 }
 
@@ -94,10 +85,6 @@ static bool last_time_initialized;
 static fast_timer_t last_time;
 
 static void time_init(void) {
-    last_time_initialized = false;
-}
-
-static void time_free(void) {
     last_time_initialized = false;
 }
 
@@ -121,29 +108,18 @@ static fast_timer_t get_elapsed(void) {
 // *** ANTI-GHOST COUNTS ***
 
 // Nonzero if multiple keys are pressed in the row.
-static uint8_t* multiple_in_row; // [num_rows]
+static uint8_t multiple_in_row[MATRIX_ROWS_PER_HAND];
 // Count of keys in column.
 static uint8_t down_in_col[MATRIX_COLS];
 
-static void ghost_init(uint8_t num_rows) {
-    multiple_in_row = calloc(num_rows, sizeof(*multiple_in_row));
-}
-
-static void ghost_free(void) {
-    free(multiple_in_row);
-}
-
-static void ghost_compute(const matrix_row_t raw[], uint8_t num_rows) {
-    // prevent stores from reloading the pointer:
-    uint8_t* mrp = multiple_in_row;
-
+static void ghost_compute(const matrix_row_t raw[]) {
     for (uint8_t r = 0; r < MATRIX_COLS; ++r) {
         down_in_col[r] = 0;
     }
-    while (num_rows--) {
+    for (uint8_t r = 0; r < MATRIX_ROWS_PER_HAND; ++r) {
         matrix_row_t row = *raw++;
         if (likely(row == 0)) {
-            *mrp++ = 0;
+            multiple_in_row[r] = 0;
             continue;
         }
         uint8_t multiple = 0 != (row & (row - 1));
@@ -153,7 +129,7 @@ static void ghost_compute(const matrix_row_t raw[], uint8_t num_rows) {
             }
             row >>= 1;
         }
-        *mrp++ = multiple;
+        multiple_in_row[r] = multiple;
     }
 }
 
@@ -175,29 +151,13 @@ typedef struct {
     uint8_t remaining;
 } key_state_t;
 
-static key_state_t *key_states;
+static key_state_t key_states[MATRIX_ROWS_PER_HAND * MATRIX_COLS];
 
-// we use num_rows rather than MATRIX_ROWS to support split keyboards
-void debounce_init(uint8_t num_rows) {
+void debounce_init(void) {
     time_init();
-    ghost_init(num_rows);
-
-    key_states = calloc(num_rows * MATRIX_COLS, sizeof(key_state_t));
-    key_state_t *p = key_states;
-    for (uint8_t r = 0; r < num_rows; r++) {
-        for (uint8_t c = 0; c < MATRIX_COLS; c++) {
-            p->state = WAITING;
-            ++p;
-        }
-    }
-}
-
-void debounce_free(void) {
-    free(key_states);
-    key_states = NULL;
-
-    ghost_free();
-    time_free();
+    memset(multiple_in_row, 0, sizeof(multiple_in_row));
+    memset(down_in_col, 0, sizeof(down_in_col));
+    memset(key_states, 0, sizeof(key_states));
 }
 
 static fast_timer_t get_time(void) {
@@ -244,15 +204,16 @@ staticuint8_t popcount8(uint8_t byte) {
 }
 #endif
 
-void debounce(matrix_row_t raw[], matrix_row_t cooked[], uint8_t num_rows, bool changed) {
+bool debounce(matrix_row_t raw[], matrix_row_t cooked[], bool changed) {
     const uint8_t elapsed = get_elapsed();
 
     if (changed) {
-        ghost_compute(raw, num_rows);
+        ghost_compute(raw);
     }
 
     key_state_t* p = key_states;
-    for (uint8_t r = 0; r < num_rows; ++r) {
+    bool cooked_changed = false;
+    for (uint8_t r = 0; r < MATRIX_ROWS_PER_HAND; ++r) {
         matrix_row_t raw_row = raw[r];
         matrix_row_t cooked_row = cooked[r];
         matrix_row_t delta = cooked_row ^ raw_row;
@@ -296,11 +257,11 @@ void debounce(matrix_row_t raw[], matrix_row_t cooked[], uint8_t num_rows, bool 
                     break;
             }
         }
+        cooked_changed |= cooked[r] != cooked_row;
         cooked[r] = cooked_row;
-    }    
+    }
 
     //iprintf("debounce: changed=%s, elapsed=%d\n", changed ? "true" : "false", elapsed);
 
+    return cooked_changed;
 }
-
-bool debounce_active(void) { return true; }

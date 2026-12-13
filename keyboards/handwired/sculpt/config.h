@@ -19,26 +19,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef CONFIG_H
 #define CONFIG_H
 
-#include "config_common.h"
-
-/* USB Device descriptor parameter */
-#define VENDOR_ID       0x1209 // https://pid.codes/1209/
-#define PRODUCT_ID      0xC846 // made up
-#define DEVICE_VER      0x0001
-#define MANUFACTURER    Chad Austin
-#define PRODUCT         Wired Sculpt
-#define DESCRIPTION     Microsoft Sculpt Wired Conversion
-
-#define MATRIX_ROWS 18
-#define MATRIX_COLS 8
-
-#define MATRIX_ROW_PINS {A5, A6, A7, C7, C6, C5, C4, C3, C2, C1, C0, E1, E0, D7, D6, D5, D4, D3}
-#define MATRIX_COL_PINS {F7, F6, F5, A4, A3, A2, A1, A0}
 #define DIP_SWITCH_PINS {F4}
-#define UNUSED_PINS {/*...*/}
-
-/* COL2ROW or ROW2COL */
-#define DIODE_DIRECTION COL2ROW
 
 #define DEBOUNCE_USE_FRAMES 1
 
@@ -79,7 +60,7 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 /* key combination for magic key command */
 #define IS_COMMAND() ( \
-    keyboard_report->mods == (MOD_BIT(KC_LSHIFT) | MOD_BIT(KC_RSHIFT)) \
+    keyboard_report->mods == (MOD_BIT(KC_LSFT) | MOD_BIT(KC_RSFT)) \
 )
 
 #define LATENCY_MODE_ENABLE 0
@@ -91,7 +72,6 @@ along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 #define SCULPT_RIGHT_SPACE_KEY KC_SPC
 
-#define USB_POLLING_INTERVAL_MS 2
 //#define QMK_KEYS_PER_SCAN 1
 
 #define DEBUG_MATRIX_SCAN_RATE 1

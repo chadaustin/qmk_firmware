@@ -16,9 +16,9 @@ A no-op implementation of `debounce` that logs all raw matrix changes
 to an internal ring buffer. Exports a `void debounce_debug(void)`
 function that prints all recent change events.
 */
-#include "matrix.h"
+#include "debounce.h"
 #include "timer.h"
-#include "quantum.h"
+#include "print.h"
 
 #ifndef DEBOUNCE_DEBUG_LOG_SIZE
 #define DEBOUNCE_DEBUG_LOG_SIZE 128
@@ -70,21 +70,24 @@ void debounce_debug(void) {
     }
 }
 
-void debounce_init(uint8_t num_rows) {
+void debounce_init(void) {
+    debounce_event_log_wpos = 0;
     for (uint16_t i = 0; i < DEBOUNCE_DEBUG_LOG_SIZE; ++i) {
         debounce_event_log[i].row = 255;
     }
 }
 
-void debounce(matrix_row_t raw[], matrix_row_t cooked[], uint8_t num_rows, bool changed) {
+bool debounce(matrix_row_t raw[], matrix_row_t cooked[], bool changed) {
     if (!changed) {
-        return;
+        return false;
     }
 
     uint16_t now = timer_read();
 
-    for (uint8_t i = 0; i < num_rows; ++i) {
+    bool cooked_changed = false;
+    for (uint8_t i = 0; i < MATRIX_ROWS_PER_HAND; ++i) {
         matrix_row_t delta = raw[i] ^ cooked[i];
+        cooked_changed |= delta != 0;
         matrix_row_t col_mask = 1;
         for (uint8_t j = 0; j < MATRIX_COLS; ++j, col_mask <<= 1) {
             if (delta & col_mask) {
@@ -97,8 +100,5 @@ void debounce(matrix_row_t raw[], matrix_row_t cooked[], uint8_t num_rows, bool 
         }
         cooked[i] = raw[i];
     }
+    return cooked_changed;
 }
-
-bool debounce_active(void) { return true; }
-
-void debounce_free(void) {}
